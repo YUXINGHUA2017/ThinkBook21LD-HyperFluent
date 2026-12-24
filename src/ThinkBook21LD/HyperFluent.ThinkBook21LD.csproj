@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <EnableDynamicLoading>true</EnableDynamicLoading>
+    <Version>0.6.0</Version>
+    <HyperFluentDir Condition="'$(HyperFluentDir)' == ''">C:\Program Files\HyperFluent\App</HyperFluentDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="HyperFluent.Hardware">
+      <HintPath>$(HyperFluentDir)\HyperFluent.Hardware.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Management">
+      <HintPath>$(HyperFluentDir)\System.Management.dll</HintPath>
+      <Private>false</Private>
+    </Reference>
+  </ItemGroup>
+</Project>

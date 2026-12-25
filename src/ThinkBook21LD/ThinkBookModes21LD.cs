@@ -93,7 +93,9 @@ public sealed class ThinkBookModes21LD : IHardwarePlugin
             throw new InvalidDataException("联想服务未返回可识别的性能档位。");
         if (!GetSystemPowerStatus(out var power)) throw new Win32Exception();
         List<HardwareOption> choices = [new(1, "节能"), new(0, "智能"), new(3, "性能")];
-        if (power.AcLine == 1) choices.Add(new(4, "极客"));
+        // 极客模式需要原装大功率适配器：EC 报告 USB-C PD（2）或不支持的充电器（1/3）时不给该档位。
+        // EnergyDrv 读不到时保留原来的“接电源即可用”，避免驱动暂时异常导致档位消失。
+        if (power.AcLine == 1 && (EnergyDrvIO.AdapterKind() ?? 0) == 0) choices.Add(new(4, "极客"));
         return new HardwareState(mode, choices);
     }
 

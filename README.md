@@ -2,26 +2,27 @@
 
 适用于联想 ThinkBook 14 G6+ IMH（机型代码 **21LD**）的 [HyperFluent](https://github.com/xiaobaiwud12/HyperFluent) 硬件插件。它把联想 ITS、EnergyDrv、BIOS Assistant、GameZone 以及 Windows 显示和音频接口里的可调项，统一成 HyperFluent 的硬件控制项。
 
-功能取舍参考了 [LenovoLegionToolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit) 的实现思路，并在本机逐项验证；本机不支持的能力已主动移除，不做“能点但无效”的假开关。
+功能取舍参考了 [LenovoLegionToolkit](https://github.com/LenovoLegionToolkit-Team/LenovoLegionToolkit) 与 [TBmini](https://github.com/FrostFlops/TBmini) 的接口说明，并在本机逐项验证；本机不支持的能力已主动移除，不做“能点但无效”的假开关。
 
 ## 兼容性
 
 - 机型：ThinkBook 14 G6+ IMH，`SystemProductName = 21LD`
-- 测试环境：BIOS `NJCN24WW`，HyperFluent `0.6.3`，Windows 11
+- 测试环境：BIOS `NJCN24WW`，HyperFluent `0.6.3`，Windows 11 26H2（26300）
 - 只在上述机型实测，其他机型不保证可用，插件也会在机型不匹配时直接返回空状态
 
 ## 功能
 
 | 控制项 | 后端 | 选项 |
 | --- | --- | --- |
-| 性能档位 | Lenovo ITS | 智能 / 节能 / 性能 / 极客 |
+| 性能档位 | Lenovo ITS | 智能 / 节能 / 性能 / 极客（原装大功率适配器） |
 | 风扇控制 | Lenovo WMI + NVML | BIOS 自动 + 固定转速 |
 | 电池充电模式 | EnergyDrv `0x831020F8` | 普通 / 养护 / 快充 |
 | 键盘背光 | EnergyDrv `0x83102144` | 关闭 / 低 / 高 / 自动 |
-| 屏幕刷新率 | Windows 显示 | 60 / 120 Hz |
+| 屏幕刷新率 | Windows 显示 | 60 / 120 Hz / 动态 |
 | 屏幕分辨率 | Windows 显示 | 3072×1920、2560×1600、1920×1200、1680×1050、1440×900、1280×800 |
 | Fn 功能锁定 | EnergyDrv `0x831020E8` | 关闭 / 开启 |
 | Fn/Ctrl 互换 | BIOS Assistant | 关闭 / 开启 |
+| 开盖开机 | Lenovo BIOS WMI | 关闭 / 开启 |
 | 隔夜充电 | EnergyDrv `0x83102150` | 关闭 / 开启 |
 | 保持 USB 供电 | EnergyDrv `0x831020E8` | 关闭 / 睡眠时供电 / 始终供电 |
 | 显卡工作模式 | Lenovo GameZone | 混合模式 / 混合自动模式 |
@@ -32,10 +33,15 @@
 
 补充说明：
 
+- 极客档位只在接原装大功率适配器时出现。EC 报告为 USB-C PD 或功率不足的充电器时，插件不会提供该档位；EnergyDrv 暂时读不到适配器类型时按“接电源即可用”处理。
+- 动态刷新率是 Windows 11 的 `DISPLAYCONFIG_PATH_BOOST_REFRESH_RATE`：桌面按 60 Hz 基准运行，滚动和动画时由面板升到 120 Hz。设置会交给 Windows 保存；选择固定刷新率会先退出动态模式再切换。
+- 开盖开机通过 `Lenovo_SetBiosSetting` + `Lenovo_SaveBiosSettings` 写入 BIOS，保存失败会尝试撤销并读回校验；BIOS 设有管理员密码时拒绝从系统内修改。
 - 显卡工作模式只提供 0 和 2。本机 BIOS 接受“仅核显”（1）的写入请求但读回仍为 2，因此没有暴露该选项。
 - 分辨率列表按当前屏幕比例、色深和刷新率过滤；切换分辨率时会显式保持当前刷新率。
 - 音频静音作用于当前所有活动端点（本机为 1 个扬声器端点、2 个麦克风端点）。
-- Win 键锁定、GameZone 触摸板开关、快速启动、开盖即开机、超频 / GSync / 独显直连在本机不受支持，未实现。
+- 键盘背光的“30 秒自动关”“记住背光”（EnergyDrv `0x83102158` / `0x83102154`）在本机驱动上返回错误 2，属于固件不支持，未实现。
+- Win 键锁定、GameZone 触摸板开关、快速启动、超频 / GSync / 独显直连在本机不受支持，未实现。
+- Modern Standby 唤醒后本机曾出现 `\\.\EnergyDrv` 无法解析、但 NT 路径 `\??\EnergyDrv` 仍可用的状态，插件会依次尝试两个设备名。
 
 ## 安装
 
@@ -60,13 +66,13 @@ dotnet build src\ThinkBook21LD\HyperFluent.ThinkBook21LD.csproj -c Release -p:Hy
 
 ## 验证
 
-`tests/FeatureTest` 会对 12 项可写控制执行“读取原值 → 设置目标 → 读回 → 恢复原值”，并统计失败项。硬件写入需要管理员权限：
+`tests/FeatureTest` 会对 15 项可写控制执行“读取原值 → 设置目标 → 读回 → 恢复原值”，并统计失败项。硬件写入需要管理员权限：
 
 ```powershell
 dotnet run --project tests\FeatureTest\FeatureTest.csproj
 ```
 
-本机 0.6.0 的实测结果为 12/12 通过，失败项 0；GPU 模式、HDR、分辨率、触摸板和音频静音均完成双向切换并恢复。
+本机 0.7.0 的实测结果为 15/15 通过，失败项 0；性能档位、电池充电模式、开盖开机、动态刷新率、GPU 模式、HDR、分辨率、触摸板和音频静音均完成双向切换并恢复。
 
 ## 免责声明
 

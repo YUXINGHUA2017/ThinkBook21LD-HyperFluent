@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+
+- 新增开盖开机（BIOS `FlipToStart`）
+- 新增动态刷新率（Windows 11 DRR），刷新率选项为 60 / 120 Hz / 动态
+- 极客档位只接原装大功率适配器时提供，USB-C PD 或功率不足的充电器下隐藏
+- EnergyDrv 打开失败时回退到 NT 设备路径 `\??\EnergyDrv`，修复 Modern Standby 唤醒后控件失效
+- 电池充电模式改用共享的 EnergyDrv 辅助类
+- 15 项控制完成读值、写入、读回、恢复全量验证
+
 ## 0.6.0
 
 - 新增显卡工作模式（混合 / 混合自动）

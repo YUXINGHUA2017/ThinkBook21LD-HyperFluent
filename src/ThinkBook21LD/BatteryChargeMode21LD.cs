@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Runtime.InteropServices;
 using HyperFluent.Hardware;
 using Microsoft.Win32.SafeHandles;
 
@@ -24,39 +22,9 @@ public sealed class BatteryChargeMode21LD : IHardwarePlugin
     ];
     private static readonly object Gate = new();
 
-    [DllImport("kernel32.dll", SetLastError = true, CharSet = CharSet.Unicode)]
-    private static extern SafeFileHandle CreateFile(string name, uint access, uint share, IntPtr security,
-        uint creation, uint flags, IntPtr template);
-
-    [DllImport("kernel32.dll", SetLastError = true)]
-    private static extern bool DeviceIoControl(SafeFileHandle device, uint code, ref uint input, int inputSize,
-        out uint output, int outputSize, out uint returned, nint overlapped);
-
-    private static SafeFileHandle Open()
-    {
-        var device = CreateFile(@"\\.\EnergyDrv", 0x80000000 | 0x40000000, 3, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
-        if (!device.IsInvalid) return device;
-
-        var error = Marshal.GetLastWin32Error();
-        device.Dispose();
-        throw error switch
-        {
-            2 or 3 => new InvalidOperationException(
-                "未检测到联想 EnergyDrv 设备，无法切换电池充电模式。请确认联想 ACPI 电源驱动已安装。",
-                new Win32Exception(error)),
-            5 => new InvalidOperationException("访问联想 EnergyDrv 被拒绝。", new Win32Exception(error)),
-            _ => new InvalidOperationException($"无法打开联想 EnergyDrv（错误码 {error}）。", new Win32Exception(error))
-        };
-    }
-
-    private static uint Command(SafeFileHandle device, uint input)
-    {
+    private static uint Command(SafeFileHandle device, uint input) =>
         // 写指令的返回长度可能为 0，原版 BatteryModeSwitch 同样不校验该字段。
-        if (!DeviceIoControl(device, IoctlBatteryChargeMode, ref input, sizeof(uint), out var output, sizeof(uint),
-                out _, 0))
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "联想 EnergyDrv 拒绝了电池充电模式指令。");
-        return output;
-    }
+        EnergyDrvIO.Call(device, IoctlBatteryChargeMode, input);
 
     private static uint Reverse(uint value) =>
         value >> 24 | (value >> 8 & 0xFF00) | (value << 8 & 0xFF0000) | value << 24;
@@ -76,7 +44,7 @@ public sealed class BatteryChargeMode21LD : IHardwarePlugin
         if (!ThinkBook21LD.IsMatch()) return null;
         lock (Gate)
         {
-            using var device = Open();
+            using var device = EnergyDrvIO.Open();
             var current = TryRead(device) ?? throw new InvalidDataException(
                 "联想 EnergyDrv 未返回可识别的充电模式（部分机型未接电源时不回报状态），请接通电源后重试。");
             return new HardwareState(current, Modes);
@@ -90,7 +58,7 @@ public sealed class BatteryChargeMode21LD : IHardwarePlugin
 
         lock (Gate)
         {
-            using var device = Open();
+            using var device = EnergyDrvIO.Open();
             var current = TryRead(device) ?? throw new InvalidOperationException(
                 "无法读取当前充电模式，未发送切换指令。请接通电源后重试。");
             if (current == target) return;

@@ -1,7 +1,7 @@
 {
   "id": "thinkbook-21ld",
   "name": "Lenovo ThinkBook 21LD",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "entryAssembly": "HyperFluent.ThinkBook21LD.dll",
-  "description": "ThinkBook 14 G6+ IMH（21LD）的 Lenovo ITS 性能档位、风扇与温度、电池充电模式、显卡调度、键盘背光、HDR、分辨率与刷新率、Fn 锁定、Fn/Ctrl 互换、隔夜充电、保持 USB 供电、触摸板以及麦克风和扬声器静音控制"
+  "description": "ThinkBook 14 G6+ IMH（21LD）的 Lenovo ITS 性能档位、风扇与温度、电池充电模式、显卡调度、键盘背光、HDR、分辨率与刷新率（含动态刷新率）、Fn 锁定、Fn/Ctrl 互换、隔夜充电、保持 USB 供电、开盖开机、触摸板以及麦克风和扬声器静音控制"
 }

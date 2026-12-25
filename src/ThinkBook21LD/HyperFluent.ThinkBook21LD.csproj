@@ -4,7 +4,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Version>0.6.0</Version>
+    <Version>0.7.0</Version>
     <HyperFluentDir Condition="'$(HyperFluentDir)' == ''">C:\Program Files\HyperFluent\App</HyperFluentDir>
   </PropertyGroup>
   <ItemGroup>

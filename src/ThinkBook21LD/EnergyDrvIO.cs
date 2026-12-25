@@ -8,6 +8,7 @@ namespace HyperFluent.ThinkBook;
 internal static class EnergyDrvIO
 {
     public const uint Settings = 0x831020E8;
+    public const uint Battery = 0x831020F8;
     public const uint KeyboardBacklight = 0x83102144;
     public const uint NightCharge = 0x83102150;
 
@@ -47,13 +48,21 @@ internal static class EnergyDrvIO
     public static uint Reverse(uint value) =>
         value >> 24 | (value >> 8 & 0xFF00) | (value << 8 & 0xFF0000) | value << 24;
 
-    private static SafeFileHandle Open()
+    /// <summary>
+    /// 打开 EnergyDrv。Modern Standby 唤醒后本机曾出现 <c>\\.\EnergyDrv</c> 解析不到、
+    /// 而 NT 对象路径 <c>\??\EnergyDrv</c> 仍可用的状态，因此两个名字都试。
+    /// </summary>
+    internal static SafeFileHandle Open()
     {
-        var device = CreateFile(@"\\.\EnergyDrv", 0x80000000 | 0x40000000, 3, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
-        if (!device.IsInvalid) return device;
+        var error = 0;
+        foreach (var name in new[] { @"\\.\EnergyDrv", @"\??\EnergyDrv" })
+        {
+            var device = CreateFile(name, 0x80000000 | 0x40000000, 3, IntPtr.Zero, 3, 0x80, IntPtr.Zero);
+            if (!device.IsInvalid) return device;
+            error = Marshal.GetLastWin32Error();
+            device.Dispose();
+        }
 
-        var error = Marshal.GetLastWin32Error();
-        device.Dispose();
         throw error switch
         {
             2 or 3 => new InvalidOperationException(
@@ -61,5 +70,25 @@ internal static class EnergyDrvIO
             5 => new InvalidOperationException("访问联想 EnergyDrv 被拒绝。", new Win32Exception(error)),
             _ => new InvalidOperationException($"无法打开联想 EnergyDrv（错误码 {error}）。", new Win32Exception(error))
         };
+    }
+
+    /// <summary>
+    /// EC 报告的适配器类型：0 = 原装大功率适配器（或未接电源），
+    /// 1 = 不支持的充电器，2 = USB-C PD（功率受限），3 = 两者同时置位（按受限处理）。
+    /// 读取失败或 EC 未就绪时返回 null，调用方应保留原来的判断方式。
+    /// </summary>
+    public static int? AdapterKind()
+    {
+        try
+        {
+            using var device = Open();
+            var value = Call(device, Battery, 0xFF);
+            if ((value & 0x800000) == 0) return null;
+            return ((value & 0x8000) != 0 ? 1 : 0) | ((value & 0x10000) != 0 ? 2 : 0);
+        }
+        catch
+        {
+            return null;
+        }
     }
 }

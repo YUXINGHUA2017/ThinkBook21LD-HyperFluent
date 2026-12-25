@@ -4,9 +4,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <EnableDynamicLoading>true</EnableDynamicLoading>
-    <Version>0.7.0</Version>
+    <Version>0.8.0</Version>
     <HyperFluentDir Condition="'$(HyperFluentDir)' == ''">C:\Program Files\HyperFluent\App</HyperFluentDir>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- 2026-12-25: 21LD 的 EC 把风扇目标 0 当作停转，不会交回自动控制，已移除该控制项。 -->
+    <Compile Remove="FanControl21LD.cs" />
+    <!-- 2026-12-25: 按要求移除屏幕分辨率切换，源码保留仅供研究。 -->
+    <Compile Remove="Resolution21LD.cs" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="HyperFluent.Hardware">
       <HintPath>$(HyperFluentDir)\HyperFluent.Hardware.dll</HintPath>

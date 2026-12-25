@@ -5,7 +5,8 @@ using HyperFluent.Hardware;
 namespace HyperFluent.ThinkBook;
 
 /// <summary>
-/// 通过 Windows 显示接口切换内置屏分辨率，只列出与当前刷新率、色深一致且最大边不小于 1000 像素的模式。
+/// 2026-12-25 起从项目排除：按要求移除屏幕分辨率切换，保留源码仅供研究，不要在 21LD 上编译或部署。
+/// 原说明：通过 Windows 显示接口切换内置屏分辨率，只列出与当前刷新率、色深一致且最大边不小于 1000 像素的模式。
 /// 内置屏由联想 WMI 的 MaximumRefreshRate 辅助识别，优先选择最高刷新率与面板一致的显示设备。
 /// </summary>
 public sealed class Resolution21LD : IHardwarePlugin

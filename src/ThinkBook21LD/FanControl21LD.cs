@@ -5,7 +5,9 @@ using HyperFluent.Hardware;
 namespace HyperFluent.ThinkBook;
 
 /// <summary>
-/// 通过 root\WMI:LENOVO_OTHER_METHOD 控制风扇，CPU 温度也来自同一接口，GPU 温度来自 NVML。
+/// 2026-12-25 起从项目排除：21LD 的 EC 把风扇目标 0 当作停转，写入后不会交回自动控制，
+/// 实测 CPU 温度升到 100°C。保留源码仅供研究，不要在 21LD 上编译或部署。
+/// 原说明：通过 root\WMI:LENOVO_OTHER_METHOD 控制风扇，CPU 温度也来自同一接口，GPU 温度来自 NVML。
 ///   0x04030001 风扇 1（CPU）：读 = 当前转速，写 = 目标转速（0 = 交还 EC）
 ///   0x04030002 风扇 2（GPU）：同上
 ///   0x04020000 风扇全速位

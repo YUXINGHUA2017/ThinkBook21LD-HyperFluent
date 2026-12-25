@@ -15,7 +15,6 @@ var tests = new (IHardwarePlugin Plugin, int Target)[]
     (new FnCtrlSwap21LD(), 1),
     (new FlipToStart21LD(), 1),
     (new RefreshRate21LD(), 0),
-    (new Resolution21LD(), 125830320),
     (new GpuMode21LD(), 0),
     (new Hdr21LD(), 0),
     (new Touchpad21LD(), 0),
